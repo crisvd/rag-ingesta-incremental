@@ -1,0 +1,40 @@
+name: ci
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Tests (units, crash safety incl. a real process kill, measured claims of the README)
+        run: python -m unittest discover -s tests -v
+      - name: Demo - sync, edit, sync again, verify against a full rebuild
+        run: |
+          python - <<'EOF'
+          from ragsync import synth
+          c = synth.generate(60, 1)
+          synth.write_folder("demo/docs", c)
+          EOF
+          python -m ragsync --db demo/idx.db sync --folder demo/docs | grep '"embedded"'
+          python - <<'EOF'
+          from ragsync import synth
+          c = synth.small_edit(synth.generate(60, 1), n=5)
+          synth.write_folder("demo/docs", c)
+          EOF
+          python -m ragsync --db demo/idx.db sync --folder demo/docs | grep '"embedded"'
+          python -m ragsync --db demo/idx.db verify --full
+          python -m ragsync --db demo/idx.db rebuild --embedder hash-v2 | grep '"embedded"'
+          python -m ragsync --db demo/idx.db rollback | grep '"embedded"'
+      - name: Evaluation report
+        run: python -m ragsync evaluate --docs 300 --out /tmp/reports
+      - uses: actions/upload-artifact@v4
+        with:
+          name: evaluation
+          path: /tmp/reports

@@ -1,0 +1,174 @@
+{
+  "docs": 300,
+  "initial": {
+    "chars": 509527,
+    "chunks": 2544,
+    "embedded": 2245,
+    "unique_chunks": 2245
+  },
+  "model_change": {
+    "chunks_total": 2544,
+    "full_rebuild_embeds_new_model": 2245,
+    "rebuild_embeds": 2245,
+    "rollback_embeds": 0,
+    "verify_ok_after_rollback": true,
+    "verify_ok_after_switch": true
+  },
+  "scenarios": [
+    {
+      "chunks_reused_in_replanned_docs": 0,
+      "docs": {
+        "docs_acl_only": 0,
+        "docs_deleted": 0,
+        "docs_new": 0,
+        "docs_unchanged": 300,
+        "docs_updated": 0
+      },
+      "docs_replanned": 0,
+      "equivalent_index": true,
+      "equivalent_topk": true,
+      "full_rebuild_chars": 509527,
+      "full_rebuild_embeds": 2245,
+      "incremental_chars": 0,
+      "incremental_embeds": 0,
+      "name": "no_change",
+      "stale_hits": 0,
+      "stale_probed": 0,
+      "topk_queries": 40,
+      "verify_ok": true
+    },
+    {
+      "chunks_reused_in_replanned_docs": 75,
+      "docs": {
+        "docs_acl_only": 0,
+        "docs_deleted": 0,
+        "docs_new": 0,
+        "docs_unchanged": 290,
+        "docs_updated": 10
+      },
+      "docs_replanned": 10,
+      "equivalent_index": true,
+      "equivalent_topk": true,
+      "full_rebuild_chars": 509757,
+      "full_rebuild_embeds": 2245,
+      "incremental_chars": 2832,
+      "incremental_embeds": 10,
+      "name": "small_edit (10 docs, 1 paragraph each)",
+      "stale_hits": 0,
+      "stale_probed": 10,
+      "topk_queries": 40,
+      "verify_ok": true
+    },
+    {
+      "chunks_reused_in_replanned_docs": 253,
+      "docs": {
+        "docs_acl_only": 0,
+        "docs_deleted": 0,
+        "docs_new": 0,
+        "docs_unchanged": 270,
+        "docs_updated": 30
+      },
+      "docs_replanned": 30,
+      "equivalent_index": true,
+      "equivalent_topk": true,
+      "full_rebuild_chars": 511347,
+      "full_rebuild_embeds": 2275,
+      "incremental_chars": 1820,
+      "incremental_embeds": 30,
+      "name": "insert_top (30 docs, new first paragraph)",
+      "stale_hits": 0,
+      "stale_probed": 0,
+      "topk_queries": 40,
+      "verify_ok": true
+    },
+    {
+      "chunks_reused_in_replanned_docs": 0,
+      "docs": {
+        "docs_acl_only": 0,
+        "docs_deleted": 15,
+        "docs_new": 0,
+        "docs_unchanged": 285,
+        "docs_updated": 0
+      },
+      "docs_replanned": 0,
+      "equivalent_index": true,
+      "equivalent_topk": true,
+      "full_rebuild_chars": 482997,
+      "full_rebuild_embeds": 2129,
+      "incremental_chars": 0,
+      "incremental_embeds": 0,
+      "name": "delete (15 docs)",
+      "stale_hits": 0,
+      "stale_probed": 40,
+      "topk_queries": 40,
+      "verify_ok": true
+    },
+    {
+      "chunks_reused_in_replanned_docs": 156,
+      "docs": {
+        "docs_acl_only": 0,
+        "docs_deleted": 20,
+        "docs_new": 20,
+        "docs_unchanged": 280,
+        "docs_updated": 0
+      },
+      "docs_replanned": 20,
+      "equivalent_index": true,
+      "equivalent_topk": true,
+      "full_rebuild_chars": 509527,
+      "full_rebuild_embeds": 2245,
+      "incremental_chars": 0,
+      "incremental_embeds": 0,
+      "name": "rename (20 docs)",
+      "stale_hits": 0,
+      "stale_probed": 0,
+      "topk_queries": 40,
+      "verify_ok": true
+    },
+    {
+      "chunks_reused_in_replanned_docs": 86,
+      "docs": {
+        "docs_acl_only": 10,
+        "docs_deleted": 0,
+        "docs_new": 0,
+        "docs_unchanged": 290,
+        "docs_updated": 0
+      },
+      "docs_replanned": 10,
+      "equivalent_index": true,
+      "equivalent_topk": true,
+      "full_rebuild_chars": 509527,
+      "full_rebuild_embeds": 2245,
+      "incremental_chars": 0,
+      "incremental_embeds": 0,
+      "name": "acl_change (10 docs, text untouched)",
+      "stale_hits": 0,
+      "stale_probed": 0,
+      "topk_queries": 40,
+      "verify_ok": true
+    },
+    {
+      "chunks_reused_in_replanned_docs": 149,
+      "docs": {
+        "docs_acl_only": 0,
+        "docs_deleted": 0,
+        "docs_new": 0,
+        "docs_unchanged": 150,
+        "docs_updated": 150
+      },
+      "docs_replanned": 150,
+      "equivalent_index": true,
+      "equivalent_topk": true,
+      "full_rebuild_chars": 525690,
+      "full_rebuild_embeds": 2246,
+      "incremental_chars": 276714,
+      "incremental_embeds": 1145,
+      "name": "rewrite_half (150 docs fully rewritten)",
+      "stale_hits": 0,
+      "stale_probed": 40,
+      "topk_queries": 40,
+      "verify_ok": true
+    }
+  ],
+  "seed": 7
+}
