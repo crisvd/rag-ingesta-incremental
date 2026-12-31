@@ -62,6 +62,17 @@ class Misc(unittest.TestCase):
         self.assertEqual((body, acl), ("Hello\n", ("finance", "hr")))
         self.assertEqual(parse_doc("no front matter")[1], ())
 
+    def test_acl_survives_a_bom_and_stray_whitespace(self):
+        for raw in ("\ufeff---\nacl: hr\n---\nx\n", "--- \nacl: hr\n---\nx\n", "---\nacl: hr\n--- \nx\n",
+                    "\n---\nacl: hr\n---\nx\n", "---\r\nacl: hr\r\n---\r\nx\r\n"):
+            self.assertEqual(parse_doc(raw), ("x\n", ("hr",)), repr(raw))
+        self.assertEqual(parse_doc("---\nacl: hr\n---"), ("", ("hr",)))    # no newline after the closing fence
+
+    def test_front_matter_that_cannot_be_read_is_refused_not_public(self):
+        for raw in ("---\nacl: hr\nno closing fence", "---\nacl: hr\n----\nx", "---\nacl:\n  - hr\n---\nx"):
+            with self.assertRaises(ValueError, msg=repr(raw)):
+                parse_doc(raw)
+
     def test_fault_fires_on_the_nth_hit_only(self):
         f = Faults("mid_embed", after=2)
         f.hit("mid_embed")

@@ -18,18 +18,25 @@ class Change:
 
 
 def parse_doc(raw: str) -> tuple[str, tuple[str, ...]]:
-    """Optional front matter: a first line `---`, `acl: finance, hr`, then `---`. Only `acl` is read."""
-    raw = raw.replace("\r\n", "\n")
-    if raw.startswith("---\n"):
-        end = raw.find("\n---\n", 4)
-        if end != -1:
-            acl: tuple[str, ...] = ()
-            for line in raw[4:end].split("\n"):
-                key, _, val = line.partition(":")
-                if key.strip().lower() == "acl":
-                    acl = tuple(a.strip() for a in val.split(",") if a.strip())
-            return raw[end + 5:], acl
-    return raw, ()
+    """Optional front matter: a first line `---`, `acl: finance, hr`, then `---`. Only `acl` is read.
+
+    It carries the access rule, so it fails closed: a document that opens with `---` but whose block is never closed, or
+    whose `acl` is empty, raises ValueError. Reading it as "no front matter" would publish a restricted document."""
+    raw = raw.replace("\r\n", "\n").removeprefix("\ufeff")   # BOM: Notepad and PowerShell 5.1 write one
+    lines = raw.lstrip().split("\n")
+    if lines[0].rstrip() != "---":
+        return raw, ()
+    end = next((i for i, line in enumerate(lines) if i and line.rstrip() == "---"), None)
+    if end is None:
+        raise ValueError("front matter opened with `---` is never closed")
+    acl: tuple[str, ...] = ()
+    for line in lines[1:end]:
+        key, _, val = line.partition(":")
+        if key.strip().lower() == "acl":
+            acl = tuple(a.strip() for a in val.split(",") if a.strip())
+            if not acl:
+                raise ValueError("`acl` is empty: write `acl: finance, hr`, or remove the line for a public document")
+    return "\n".join(lines[end + 1:]), acl
 
 
 def folder_snapshot(root: str | Path) -> dict[str, tuple[str, tuple[str, ...]]]:
@@ -39,7 +46,11 @@ def folder_snapshot(root: str | Path) -> dict[str, tuple[str, tuple[str, ...]]]:
     snap = {}
     for p in sorted(root.rglob("*")):
         if p.is_file() and p.suffix.lower() in (".md", ".txt"):
-            snap[p.relative_to(root).as_posix()] = parse_doc(p.read_text(encoding="utf-8"))
+            name = p.relative_to(root).as_posix()
+            try:
+                snap[name] = parse_doc(p.read_text(encoding="utf-8"))
+            except ValueError as e:   # stop: skipping the file would look like a deletion, indexing it like "public"
+                raise ValueError(f"{name}: {e}") from e
     return snap
 
 

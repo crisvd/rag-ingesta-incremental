@@ -178,6 +178,22 @@ class BlueGreen(Base):
         n = st.conn.execute("SELECT COUNT(*) FROM generations").fetchone()[0]
         self.assertEqual(n, 2)
 
+    def test_the_generation_kept_is_the_one_that_was_serving_not_the_newest(self):
+        st, _, _ = self.synced()
+        rebuild(st, "hash-v2")
+        rollback(st)                                  # hash-v2 was rejected; hash-v1 (generation 1) serves again
+        rebuild(st, "hash-v1")
+        self.assertEqual([x[0] for x in st.conn.execute("SELECT id FROM generations WHERE status='retired'")], [1])
+        rollback(st)
+        self.assertEqual(st.active_gen()["embedder_id"], "hash-v1")
+
+    def test_an_interrupted_build_is_removed_when_another_one_is_switched_in(self):
+        st, _, _ = self.synced()
+        with self.assertRaises(InjectedCrash):
+            rebuild(st, "hash-v2", Faults("before_switch"))
+        rebuild(st, "hash-v1")
+        self.assertEqual([x[0] for x in st.conn.execute("SELECT status FROM generations ORDER BY id")], ["retired", "active"])
+
 
 class Verification(Base):
     def test_verify_detects_a_missing_embedding(self):
@@ -242,6 +258,7 @@ class Cli(Base):
         self.assertEqual(self.cli("sync", "--folder", str(self.tmp / "missing")).returncode, 2)
         self.assertEqual(self.cli("sync", "--folder", str(self.folder(small_corpus(3))), "--embedder", "nope").returncode, 2)
         self.assertEqual(self.cli("query", "x").returncode, 2)  # empty index
+        self.assertEqual(self.cli("sync", "--feed", str(self.tmp)).returncode, 2)  # an OSError: a folder, not a file
         self.assertEqual(self.cli("sync", "--folder", str(self.tmp / "docs")).returncode, 0)
         st = Store(self.tmp / "c.db")
         st.conn.execute("DELETE FROM embeddings")

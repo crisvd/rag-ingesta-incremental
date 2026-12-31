@@ -10,7 +10,7 @@ La mayoría de las demos de RAG indexan una carpeta una vez. En producción el c
 * **Lápidas (tombstones):** borrar elimina el texto, los chunks (en *todas* las generaciones) y los embeddings, y deja una lápida sin contenido con su `lsn`, para que un evento antiguo que llega tarde no lo resucite. Un test verifica que el texto ni siquiera queda en el archivo de la base.
 * **Cambio de modelo azul/verde:** `rebuild --embedder X` construye una *generación nueva* junto a la que sirve, la verifica y cambia de forma atómica. La anterior se conserva para `rollback`, que primero la pone al día (con su propio modelo) para que nunca sirva contenido viejo o borrado.
 * **Seguridad ante caídas:** los embeddings se *preparan* y confirman por lotes; el intercambio es una sola transacción; el trabajo se deriva de "documentos vs índice", no de "qué cambió", así que una caída en cualquier punto deja un índice consistente y reejecutar converge. Probado con fallas en 5 puntos y con una muerte real del proceso (`os._exit(137)`).
-* **ACL por documento en la recuperación:** denegar por defecto (sin tenant, solo documentos públicos). Cambiar solo el ACL cuesta 0 embeddings y rige de inmediato.
+* **ACL por documento en la recuperación:** denegar por defecto (sin tenant, solo documentos públicos). Cambiar solo el ACL cuesta 0 embeddings y rige de inmediato. Un archivo que abre con `---` y no lo cierra, o con `acl` vacío, detiene la sincronización con un error en vez de quedar como público.
 * **Fuentes:** carpeta de `.md`/`.txt` (diferencia contra el estado) y feed JSONL estilo CDC `{op, id, ts, lsn, doc}`, con `lsn` por documento (reproducir, duplicar o desordenar eventos no retrocede nada).
 
 ## Resultados medidos (300 documentos sintéticos, 2.544 chunks, 2.245 únicos)
@@ -44,7 +44,7 @@ python -m ragsync --db idx.db sync --folder ./docs
 python -m ragsync --db idx.db query "plazo de reembolso" --tenant finance
 python -m ragsync --db idx.db verify --full
 python -m ragsync --db idx.db rebuild --embedder hash-v2   # y luego: rollback
-python -m unittest discover -s tests                        # 58 tests, solo biblioteca estándar
+python -m unittest discover -s tests                        # 64 tests, solo biblioteca estándar
 ```
 
 Documentos: [RUNBOOK](docs/RUNBOOK.md) · [DECISIONS](docs/DECISIONS.md) · [AI-USAGE](AI-USAGE.md).

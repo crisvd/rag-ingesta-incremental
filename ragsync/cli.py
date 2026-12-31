@@ -93,7 +93,7 @@ def main(argv: list[str] | None = None) -> int:
             store.conn.execute("VACUUM")
             print("compacted")
             return 0
-    except (ValueError, FileNotFoundError, RuntimeError) as e:
+    except (ValueError, OSError, RuntimeError) as e:
         print(f"error: {e}", file=sys.stderr)
         return 2
     return 2

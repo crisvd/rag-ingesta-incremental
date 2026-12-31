@@ -3,8 +3,9 @@ import unittest
 
 from helpers import Base, ev_delete, ev_upsert, small_corpus
 from ragsync import synth
+from ragsync.faults import Faults, InjectedCrash
 from ragsync.query import search
-from ragsync.sync import sync_feed, sync_folder
+from ragsync.sync import rebuild, sync_feed, sync_folder
 from ragsync.verify import verify
 
 ALL = {"finance", "hr", "legal"}
@@ -124,6 +125,31 @@ class StaleAndDeleted(Base):
         sync_folder(st, self.tmp / "docs")
         st.close()
         self.assertNotIn(b"UNIQUE-MARKER-QZX-9917", (self.tmp / "idx.db").read_bytes())
+
+    def test_deleting_a_document_removes_its_embeddings_from_every_generation(self):
+        st, corpus, _ = self.synced(small_corpus(6))
+        rebuild(st, "hash-v2")                           # hash-v1 is now the retired generation
+        del corpus[sorted(corpus)[2]]
+        self.folder(corpus)
+        sync_folder(st, self.tmp / "docs")
+        orphans = st.conn.execute("SELECT COUNT(*) FROM embeddings e WHERE NOT EXISTS (SELECT 1 FROM doc_chunks dc "
+                                  "WHERE dc.gen=e.gen AND dc.chash=e.chash)").fetchone()[0]
+        self.assertEqual(orphans, 0)
+        self.assertEqual(verify(st)["issues"], [])
+
+    def test_deleting_a_document_removes_its_embeddings_from_an_unfinished_build(self):
+        st, corpus, _ = self.synced(small_corpus(6))
+        with self.assertRaises(InjectedCrash):
+            rebuild(st, "hash-v2", Faults("mid_embed", after=2))
+        staged = "SELECT chash FROM embeddings WHERE gen=(SELECT id FROM generations WHERE status='building')"
+        victim = st.conn.execute(f"SELECT doc_id, chash FROM doc_chunks WHERE chash IN ({staged}) GROUP BY chash "
+                                 "HAVING COUNT(*)=1").fetchone()
+        del corpus[victim["doc_id"]]
+        self.folder(corpus)
+        sync_folder(st, self.tmp / "docs")
+        left = {r[0] for r in st.conn.execute(staged)}
+        self.assertNotIn(victim["chash"], left)
+        self.assertTrue(left)                            # the rest of the interrupted build is still there to resume
 
     def test_only_folder_documents_are_deleted_by_a_folder_snapshot(self):
         st, corpus, _ = self.synced(small_corpus(4))

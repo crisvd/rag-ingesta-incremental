@@ -70,7 +70,7 @@ def apply_changes(store: Store, changes: list[Change], faults: Faults, meta: dic
                 (ch.id, ch.source, v, h, text, acl, 0, ch.lsn, ch.ts))
             c.execute("INSERT OR REPLACE INTO doc_versions VALUES(?,?,?,?,?,?)", (ch.id, v, h, "upsert", ch.lsn, ch.ts))
             st[kind] += 1
-        # chunk text of deleted/replaced content is not kept (embeddings are collected in phase B)
+        # chunk text of deleted/replaced content is not kept (embeddings are collected in phase B, so a rename can reuse them)
         c.execute("DELETE FROM chunks WHERE chash NOT IN (SELECT chash FROM doc_chunks)")
         for k, val in (meta or {}).items():
             c.execute("INSERT OR REPLACE INTO meta VALUES(?,?)", (k, str(val)))
@@ -126,8 +126,13 @@ def reconcile(store: Store, gen: int, embedder: Embedder, faults: Faults, batch:
                 faults.hit("mid_apply")
         cx.executemany("DELETE FROM doc_chunks WHERE gen=? AND doc_id=?", [(gen, i) for i in stale])
         faults.hit("before_apply_commit")
-        cx.execute("DELETE FROM embeddings WHERE gen=? AND chash NOT IN (SELECT chash FROM doc_chunks WHERE gen=?)", (gen, gen))
+        # retired generations too: nothing else would ever collect the vectors of a document deleted since they retired
+        cx.execute("DELETE FROM embeddings WHERE (gen=? OR gen IN (SELECT id FROM generations WHERE status='retired')) "
+                   "AND NOT EXISTS (SELECT 1 FROM doc_chunks dc WHERE dc.gen=embeddings.gen AND dc.chash=embeddings.chash)", (gen,))
         cx.execute("DELETE FROM chunks WHERE chash NOT IN (SELECT chash FROM doc_chunks)")
+        # an unfinished build has no chunk lists yet: there, a vector goes when its text is gone everywhere
+        cx.execute("DELETE FROM embeddings WHERE gen IN (SELECT id FROM generations WHERE status='building') AND gen<>? "
+                   "AND chash NOT IN (SELECT chash FROM chunks)", (gen,))
     return st
 
 
@@ -227,11 +232,14 @@ def rollback(store: Store, faults: Faults | None = None) -> dict:
 
 
 def _switch(store: Store, gen: int) -> None:
+    """Serve `gen`. Of the others only the one that was serving until now is kept (the rollback target); older ones and
+    builds that were interrupted and never resumed are deleted."""
+    prev = store.active_gen()
+    keep = prev["id"] if prev else None
     with store.txn() as c:
         c.execute("UPDATE generations SET status='retired' WHERE status='active'")
         c.execute("UPDATE generations SET status='active' WHERE id=?", (gen,))
-        keep = c.execute("SELECT MAX(id) FROM generations WHERE status='retired'").fetchone()[0]
-        for (old,) in c.execute("SELECT id FROM generations WHERE status='retired' AND id<>?", (keep,)).fetchall():
+        for (old,) in c.execute("SELECT id FROM generations WHERE id<>? AND id IS NOT ?", (gen, keep)).fetchall():
             c.execute("DELETE FROM doc_chunks WHERE gen=?", (old,))
             c.execute("DELETE FROM embeddings WHERE gen=?", (old,))
             c.execute("DELETE FROM generations WHERE id=?", (old,))

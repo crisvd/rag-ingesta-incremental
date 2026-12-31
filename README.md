@@ -67,14 +67,14 @@ python -m ragsync --db idx.db verify --full                        # integrity +
 python -m ragsync --db idx.db rebuild --embedder hash-v2           # blue/green model change
 python -m ragsync --db idx.db rollback
 python -m ragsync evaluate --docs 300 --out reports                # regenerate the numbers above
-python -m unittest discover -s tests                               # 58 tests, ~1.5 min
+python -m unittest discover -s tests                               # 64 tests, ~1.5 min
 ```
 
-No dependencies: Python 3.12 standard library only. Document ACLs are an optional front-matter block (`---`, `acl: finance, hr`, `---`). Documents: [RUNBOOK](docs/RUNBOOK.md) · [DECISIONS](docs/DECISIONS.md) · [AI-USAGE](AI-USAGE.md).
+No dependencies: Python 3.12 standard library only. Document ACLs are an optional front-matter block (`---`, `acl: finance, hr`, `---`) at the top of the file. It fails closed: a file that opens with `---` but never closes it, or whose `acl` is empty, stops the sync with an error naming the file instead of being indexed as public. Documents: [RUNBOOK](docs/RUNBOOK.md) · [DECISIONS](docs/DECISIONS.md) · [AI-USAGE](AI-USAGE.md).
 
 ## Tests
 
-58 tests, none of which needs a network, a model or Docker: chunking and embedder units; incremental behaviour (edits, insertion, rename, ACL-only, versions); stale-answer and deletion guarantees (including bytes in the database file); the change feed (replay, duplicates, out-of-order, tombstones, malformed lines); blue/green (switch, resume, rollback catch-up, deleted-doc-through-rollback); crash safety (5 injected points + a real process kill); verification (missing embedding, tampered text, swapped vectors); the CLI exit codes; and the measured claims of this README, which `tests/test_claims.py` re-runs and compares with `reports/evaluation.json`.
+64 tests, none of which needs a network, a model or Docker: chunking and embedder units; incremental behaviour (edits, insertion, rename, ACL-only, versions); stale-answer and deletion guarantees (including bytes in the database file); the change feed (replay, duplicates, out-of-order, tombstones, malformed lines); blue/green (switch, resume, rollback catch-up, deleted-doc-through-rollback); crash safety (5 injected points + a real process kill); verification (missing embedding, tampered text, swapped vectors); the CLI exit codes; and the measured claims of this README, which `tests/test_claims.py` re-runs and compares with `reports/evaluation.json`.
 
 ## Where this fits
 
